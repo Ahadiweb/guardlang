@@ -1,0 +1,18 @@
+model Note {
+  id: id
+  owner_id: id
+  title: string(max=120)
+}
+
+route POST /notes {
+  auth: required
+  allow: role in ["user", "admin"]
+  owner: set Note.owner_id = user.id
+  input { title: string(min=1) }
+}
+
+route DELETE /notes/:id {
+  auth: required
+  allow: role in ["user", "admin"]
+  owner: Note.owner_id == user.id except role == "admin"
+}

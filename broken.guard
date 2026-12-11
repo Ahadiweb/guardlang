@@ -1,0 +1,10 @@
+// This file must FAIL: the owner rule is missing.
+model Note {
+  id: id
+  owner_id: id
+}
+
+route DELETE /notes/:id {
+  auth: required
+  allow: role in ["user"]
+}
