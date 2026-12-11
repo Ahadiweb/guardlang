@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuardLang Playground</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --ok: #17803d; --bad: #c62828; }
+  @media (prefers-color-scheme: dark) { :root { --ok: #5fd68a; --bad: #ff8a80; } }
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: auto; padding: 16px; }
+  textarea, pre { box-sizing: border-box; width: 100%; font: 14px/1.5 monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  textarea { height: 300px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { font: inherit; padding: 8px 14px; margin: 0 8px 8px 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<h1>GuardLang</h1>
+<p><b>Stop users from touching other users’ data, and catch missing checks before you ship.</b></p>
+<p>Delete the <code>owner</code> line and watch the build stop.</p>
+<button id="good">Working example</button><button id="bad">Broken example</button>
+<textarea id="src" spellcheck="false" autocapitalize="off" aria-label=".guard source"></textarea>
+<pre id="out">Loading…</pre>
+<script>
+const $ = (id) => document.getElementById(id);
+const text = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' not found'); return r.text(); });
+
+(async () => {
+  const [code, good, bad] = await Promise.all(['guardc.js', 'notes.guard', 'broken.guard'].map(text));
+  const mod = { exports: {} };
+  new Function('module', 'require', code.replace(/^#!.*/, ''))(mod, {});
+  const run = () => {
+    const { errors, files } = mod.exports.compile($('src').value);
+    $('out').className = errors.length ? 'bad' : 'ok';
+    $('out').textContent = errors.length
+      ? errors.map((e) => `Line ${e.line}: ${e.msg}`).join('\n') + '\n\nBuild stopped. No code was generated.'
+      : 'Build OK. Generated guards.js:\n\n' + files['guards.js'];
+  };
+  const show = (s) => { $('src').value = s; run(); };
+  $('src').oninput = run;
+  $('good').onclick = () => show(good);
+  $('bad').onclick = () => show(bad);
+  show(good);
+})().catch((e) => { $('out').className = 'bad'; $('out').textContent = e.message; });
+</script>
+</body>
+</html>
